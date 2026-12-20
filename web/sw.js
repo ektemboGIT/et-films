@@ -1,7 +1,7 @@
 // Service worker: caches the app shell so ET Films opens instantly and offline.
 // Videos and addon calls always go to the network.
-const CACHE = "etfilms-v2";
-const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
+const CACHE = "etfilms-v3";
+const SHELL = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)));
