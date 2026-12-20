@@ -9,24 +9,31 @@
 // so every response needs CORS headers.
 
 import { FILMS, findFilm } from './films.js';
+import { isArchiveId, searchArchive, getArchiveMeta, getArchiveStreams } from './archive.js';
 
 const CATALOG_ID = 'openfilms';
+const ARCHIVE_CATALOG_ID = 'archive-classics';
 const ID_PREFIX = 'openfilms:';
 
 const MANIFEST = {
   id: 'org.openfilms.addon',
-  version: '1.0.0',
+  version: '1.1.0',
   name: 'Open Films',
   description:
-    'Open-licensed films only (Blender Foundation open movies, CC BY). Each film has a Direct HTTPS stream ' +
-    'and a BitTorrent stream, to show the difference between the two.',
+    'Open-licensed films only: Blender Foundation open movies (CC BY, with Direct and BitTorrent streams) ' +
+    'and thousands of public-domain classics from the Internet Archive. Searchable.',
   logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Big_buck_bunny_poster_big.jpg/250px-Big_buck_bunny_poster_big.jpg',
   resources: ['catalog', 'meta', 'stream'],
   types: ['movie'],
   // Only ask us for meta/streams of ids we own. Without this, Stremio would call
   // /stream for every movie the user opens (IMDb ids like tt1254207).
   idPrefixes: [ID_PREFIX],
-  catalogs: [{ type: 'movie', id: CATALOG_ID, name: 'Open Films' }],
+  // `extra` declares optional catalog arguments. Clients send them as an extra
+  // path segment: /catalog/movie/archive-classics/search=nosferatu&skip=50.json
+  catalogs: [
+    { type: 'movie', id: CATALOG_ID, name: 'Open Films', extra: [{ name: 'search' }] },
+    { type: 'movie', id: ARCHIVE_CATALOG_ID, name: 'Public Domain Classics', extra: [{ name: 'search' }, { name: 'skip' }] },
+  ],
   behaviorHints: { configurable: false, configurationRequired: false },
 };
 
@@ -160,17 +167,41 @@ export async function handleRequest(request) {
   if (parts.length < 3 || type !== 'movie') return notFound();
 
   if (resource === 'catalog') {
-    // Stremio may append extra args (/catalog/movie/openfilms/skip=100.json).
-    // We have one small page, so we answer page 1 and return [] for later pages.
+    // Extra args arrive as a 4th path segment: "search=the%20kid&skip=50.json".
     const catalogId = rawId.replace(/\.json$/, '');
-    if (catalogId !== CATALOG_ID) return notFound('Unknown catalog');
-    const extra = parts[3] ? new URLSearchParams(parts[3].replace(/\.json$/, '')) : null;
-    const skip = Number(extra?.get('skip') || 0);
-    return json({ metas: skip > 0 ? [] : FILMS.map(toMetaPreview) });
+    const extra = new URLSearchParams(parts[3] ? parts[3].replace(/\.json$/, '') : '');
+    const search = (extra.get('search') || '').trim();
+    const skip = Math.max(0, Number(extra.get('skip')) || 0);
+
+    if (catalogId === CATALOG_ID) {
+      // Small fixed list: filter by name, and there is never a second page.
+      const q = search.toLowerCase();
+      const films = q ? FILMS.filter((f) => f.name.toLowerCase().includes(q)) : FILMS;
+      return json({ metas: skip > 0 ? [] : films.map(toMetaPreview) });
+    }
+    if (catalogId === ARCHIVE_CATALOG_ID) {
+      try {
+        return json({ metas: await searchArchive({ search, skip }) }, { maxAge: 6 * 3600 });
+      } catch {
+        return json({ metas: [], error: 'Internet Archive unavailable' }, { status: 502, maxAge: 60 });
+      }
+    }
+    return notFound('Unknown catalog');
   }
 
   if (resource === 'meta' || resource === 'stream') {
     const id = idFromSegment(rawId);
+
+    if (id && isArchiveId(id)) {
+      try {
+        if (resource === 'stream') return json({ streams: await getArchiveStreams(id) }, { maxAge: 6 * 3600 });
+        const meta = await getArchiveMeta(id);
+        return meta ? json({ meta }, { maxAge: 6 * 3600 }) : notFound('Unknown id');
+      } catch {
+        return json({ error: 'Internet Archive unavailable' }, { status: 502, maxAge: 60 });
+      }
+    }
+
     const film = id && findFilm(id);
     if (!film) {
       // For streams, an empty list is the polite "nothing here" answer.
