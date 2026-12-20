@@ -1,0 +1,13 @@
+{
+  "name": "open-films-addon",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Dependency-free Stremio addon for open-licensed films, running on Cloudflare Workers.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "dev": "npx wrangler dev",
+    "deploy": "npx wrangler deploy"
+  },
+  "license": "MIT"
+}

@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ET Films</title>
-<meta name="claude:search" content="A personal streaming app front end built on the Stremio addon protocol. It shows a dark, poster-led catalog of open-licensed Blender films; tap a film to see details and play it. Similar to a Netflix or Stremio home screen, as a small installable web app.">
+<meta name="description" content="A personal streaming app built on the Stremio addon protocol: a dark, poster-led catalog of open-licensed films with an inline HTML5 player.">
 <meta name="theme-color" content="#0d0f0c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ET Films">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -47,7 +47,7 @@ header .wrap{display:flex;align-items:center;justify-content:space-between;gap:1
 .hero{position:relative;min-height:min(62vh,560px);display:flex;align-items:flex-end;overflow:hidden;border-bottom:1px solid var(--line)}
 .hero .art{position:absolute;inset:0}
 .hero .art svg{width:100%;height:100%;display:block}
-.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,var(--bg) 8%,transparent 60%)}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,var(--bg) 12%,rgba(13,15,12,.82) 42%,rgba(13,15,12,.25) 75%,rgba(13,15,12,.1))}
 .hero .wrap{position:relative;z-index:1;padding-bottom:36px;width:100%}
 .hero h1{font-size:clamp(48px,9vw,96px);font-weight:900}
 .hero p{max-width:56ch;color:var(--dim);margin:10px 0 20px}
@@ -130,20 +130,25 @@ input[type=url]{width:100%;font-size:16px;padding:14px;border-radius:12px;border
 const ADDON_URL="";
 
 // ---------- Built-in addon (same data the Worker serves) ----------
+// Used when ADDON_URL is blank or unreachable. Mirrors worker/src/films.js.
 const BUILTIN = {
-  manifest:{id:"community.openfilms.learning",name:"Open Films",catalogs:[{type:"movie",id:"openfilms",name:"Open Films"}]},
+  manifest:{id:"org.openfilms.addon",name:"Open Films",catalogs:[{type:"movie",id:"openfilms",name:"Open Films"}]},
   films:[
-    {id:"openfilm:bigbuckbunny",name:"Big Buck Bunny",releaseInfo:"2008",description:"A giant, gentle rabbit takes sweet revenge on three bullying rodents. Blender Foundation's classic open movie.",art:["#7fc24a","#f6d35b","#3d7a2a"],
-     streams:[{name:"Direct",title:"HTTP · 1080p MP4",url:"https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"},{name:"Torrent",title:"BitTorrent · needs streaming server",infoHash:"dd8255ecdc7ca55fb0bbf81323d87062db1f6d1c"}]},
-    {id:"openfilm:sintel",name:"Sintel",releaseInfo:"2010",description:"A lone young woman crosses a frozen world searching for the baby dragon she once rescued.",art:["#3a6fa8","#e8e1cf","#1c2f4a"],
-     streams:[{name:"Direct",title:"HTTP · 1080p MP4",url:"https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4"},{name:"Torrent",title:"BitTorrent · needs streaming server",infoHash:"08ada5a7a6183aae1e09d831df6748d566095a10"}]},
-    {id:"openfilm:tearsofsteel",name:"Tears of Steel",releaseInfo:"2012",description:"In a future Amsterdam, scientists and warriors try to rescue the world from destructive robots.",art:["#c9532d","#2b3a3f","#f2a65a"],
-     streams:[{name:"Direct",title:"HTTP · 1080p MP4",url:"https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4"},{name:"Torrent",title:"BitTorrent · needs streaming server",infoHash:"209c8226b299b308beaf2b9cd3fb49212dbd13ec"}]}
+    {id:"openfilms:big-buck-bunny",name:"Big Buck Bunny",releaseInfo:"2008",description:"A giant, gentle rabbit takes sweet revenge on three bullying rodents. Blender Foundation's classic open movie.",art:["#7fc24a","#f6d35b","#3d7a2a"],
+     poster:"https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Big_buck_bunny_poster_big.jpg/500px-Big_buck_bunny_poster_big.jpg",
+     streams:[{name:"Direct",title:"HTTPS · 720p MP4 · Internet Archive",url:"https://archive.org/download/BigBuckBunny_124/Content/big_buck_bunny_720p_surround.mp4"},{name:"Torrent",title:"BitTorrent · needs streaming server",infoHash:"dd8255ecdc7ca55fb0bbf81323d87062db1f6d1c",fileIdx:1}]},
+    {id:"openfilms:sintel",name:"Sintel",releaseInfo:"2010",description:"A lone young woman crosses a frozen world searching for the baby dragon she once rescued.",art:["#3a6fa8","#e8e1cf","#1c2f4a"],
+     poster:"https://archive.org/download/Sintel/Poster.jpg",
+     streams:[{name:"Direct",title:"HTTPS · 2K MP4 · Internet Archive",url:"https://archive.org/download/Sintel/sintel-2048-stereo.mp4"},{name:"Torrent",title:"BitTorrent · needs streaming server",infoHash:"08ada5a7a6183aae1e09d831df6748d566095a10",fileIdx:5}]},
+    {id:"openfilms:tears-of-steel",name:"Tears of Steel",releaseInfo:"2012",description:"In a future Amsterdam, scientists and warriors try to rescue the world from destructive robots.",art:["#c9532d","#2b3a3f","#f2a65a"],
+     poster:"https://archive.org/download/Tears-of-Steel/tos-poster.jpg",
+     streams:[{name:"Direct",title:"HTTPS · 720p MP4 · Internet Archive",url:"https://archive.org/download/Tears-of-Steel/tears_of_steel_720p.mp4"},{name:"Torrent",title:"BitTorrent · needs streaming server",infoHash:"209c8226b299b308beaf2b9cd3fb49212dbd13ec",fileIdx:8}]}
   ]
 };
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const escLines=s=>esc(s).replace(/\n/g,"<br>"); // Stremio stream names/titles use \n for line breaks
 const rows=[]; // [{title, source, items:[meta], addon}]
 
 // ---------- Drawn posters (no remote images needed) ----------
@@ -180,7 +185,8 @@ function render(){
   <div class="poster">${f.poster?`<img src="${esc(f.poster)}" alt="" style="width:100%;height:100%;object-fit:cover">`:poster(f)}</div>
   <span class="t">${esc(f.name)}</span><span class="y">${esc(f.releaseInfo||"")}</span></button>`).join("")}</div></section>`).join("");
   const f=rows[0]?.items[0];if(!f)return;
-  $("heroArt").innerHTML=poster(f,true);$("heroTitle").textContent=f.name;$("heroMeta").textContent=[f.releaseInfo,rows[0].source].filter(Boolean).join(" · ");$("heroDesc").textContent=f.description||"";
+  const heroImg=f.background||f.poster;
+  $("heroArt").innerHTML=heroImg?`<img src="${esc(heroImg)}" alt="" style="width:100%;height:100%;object-fit:cover;object-position:center 25%">`:poster(f,true);$("heroTitle").textContent=f.name;$("heroMeta").textContent=[f.releaseInfo,rows[0].source].filter(Boolean).join(" · ");$("heroDesc").textContent=f.description||"";
   $("heroPlay").onclick=()=>open(0,0,true);$("heroInfo").onclick=()=>open(0,0,false);
 }
 
@@ -191,8 +197,8 @@ async function open(ri,fi,autoplay){
   $("sheet").classList.add("open");
   const list=await streamsFor(f,r);
   $("streams").innerHTML=list.length?list.map((s,i)=>s.url&&s.url.startsWith("https")
-    ?`<div class="stream"><div><b>${esc(s.name)}</b><span>${esc(s.title||"")}</span></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="play" type="button" data-s="${i}">▶</button><a class="btn ghost" href="${esc(s.url)}" target="_blank" rel="noopener">Open</a></div></div>`
-    :`<div class="stream off"><div><b>${esc(s.name)}</b><span>${esc(s.title||"")}</span></div><span>${s.infoHash?"Needs streaming server":"Not playable here"}</span></div>`).join(""):'<div class="note">No streams from this addon.</div>';
+    ?`<div class="stream"><div><b>${escLines(s.name)}</b><span>${escLines(s.title||"")}</span></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="play" type="button" data-s="${i}">▶</button><a class="btn ghost" href="${esc(s.url)}" target="_blank" rel="noopener">Open</a></div></div>`
+    :`<div class="stream off"><div><b>${escLines(s.name)}</b><span>${escLines(s.title||"")}</span></div><span>${s.infoHash?"Needs streaming server":"Not playable here"}</span></div>`).join(""):'<div class="note">No streams from this addon.</div>';
   $("streams").querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>play(list[+b.dataset.s].url));
   const first=list.find(s=>s.url&&s.url.startsWith("https"));if(autoplay&&first)play(first.url);
 }
