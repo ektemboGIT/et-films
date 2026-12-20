@@ -1,3 +1,8 @@
 name = "open-films-addon"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
+
+# Public URL: https://open-films-addon.<account-subdomain>.workers.dev
+workers_dev = true
+# No per-version preview URLs needed for this project.
+preview_urls = false

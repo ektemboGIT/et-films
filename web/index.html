@@ -128,7 +128,8 @@ input[type=url]{width:100%;font-size:16px;padding:14px;border-radius:12px;border
 
 <script>
 {
-const ADDON_URL="";
+// My own addon (worker/), deployed on Cloudflare Workers. Blank = use the built-in list.
+const ADDON_URL="https://open-films-addon.edsontembo0771.workers.dev/manifest.json";
 
 // ---------- Built-in addon (same data the Worker serves) ----------
 // Used when ADDON_URL is blank or unreachable. Mirrors worker/src/films.js.
