@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ET Films</title>
+<meta name="claude:search" content="A personal streaming app front end built on the Stremio addon protocol. It shows a dark, poster-led catalog of open-licensed Blender films; tap a film to see details and play it. Similar to a Netflix or Stremio home screen, as a small installable web app.">
+<meta name="theme-color" content="#0d0f0c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ET Films">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0d0f0c;--panel:#171a15;--ink:#f3f1ea;--dim:#a6a99e;--acc:#ff6a2b;--line:#2a2e26}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Big Shoulders Display",Impact,sans-serif;line-height:1.05;margin:0}
+button,a.btn{font:600 16px/1 "Instrument Sans",system-ui,sans-serif;border:0;border-radius:999px;padding:14px 22px;min-height:44px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;height:64px}
+.logo{font:900 28px/1 "Big Shoulders Display",Impact,sans-serif;letter-spacing:.5px}
+.logo b{color:var(--acc)}
+#install{background:var(--acc);color:#140a04;display:none}
+#addBtn{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.hbtns{display:flex;gap:8px}
+</style>
+<header><div class="wrap">
+  <div class="logo">ET<b>FILMS</b></div>
+  <div class="hbtns">
+    <button id="addBtn" type="button" aria-label="Add an addon">+ Addon</button>
+    <button id="install" type="button">Install app</button>
+  </div>
+</div></header>
+
+<style>
+.hero{position:relative;min-height:min(62vh,560px);display:flex;align-items:flex-end;overflow:hidden;border-bottom:1px solid var(--line)}
+.hero .art{position:absolute;inset:0}
+.hero .art svg{width:100%;height:100%;display:block}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,var(--bg) 8%,transparent 60%)}
+.hero .wrap{position:relative;z-index:1;padding-bottom:36px;width:100%}
+.hero h1{font-size:clamp(48px,9vw,96px);font-weight:900}
+.hero p{max-width:56ch;color:var(--dim);margin:10px 0 20px}
+.play{background:var(--acc);color:#140a04}
+.ghost{background:rgba(255,255,255,.1);color:var(--ink)}
+.meta{color:var(--dim);font-size:14px;margin-top:6px}
+</style>
+<section class="hero" id="hero">
+  <div class="art" id="heroArt"></div>
+  <div class="wrap">
+    <h1 id="heroTitle">Loading…</h1>
+    <div class="meta" id="heroMeta"></div>
+    <p id="heroDesc"></p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="play" id="heroPlay" type="button">▶ Play</button>
+      <button class="ghost" id="heroInfo" type="button">Details</button>
+    </div>
+  </div>
+</section>
+
+<style>
+.row{padding:28px 0 8px}
+.row h2{font-size:32px;margin-bottom:14px}
+.row h2 small{font:400 14px "Instrument Sans",sans-serif;color:var(--dim);margin-left:8px}
+.rail{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:12px}
+.card{flex:0 0 clamp(150px,38vw,210px);scroll-snap-align:start;background:none;padding:0;border-radius:14px;color:var(--ink);text-align:left;display:block}
+.card .poster{aspect-ratio:2/3;border-radius:14px;overflow:hidden;border:1px solid var(--line);transition:transform .2s}
+.card:hover .poster{transform:translateY(-4px)}
+.card .poster svg{width:100%;height:100%;display:block}
+.card .t{font-weight:600;margin-top:8px;display:block}
+.card .y{color:var(--dim);font-size:14px}
+.note{color:var(--dim);font-size:13px}
+</style>
+<main class="wrap" id="rows"></main>
+
+<style>
+.sheet{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.7);display:none;align-items:flex-end;justify-content:center}
+.sheet.open{display:flex}
+.box{background:var(--panel);width:min(760px,100%);max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:20px 20px calc(24px + env(safe-area-inset-bottom));border:1px solid var(--line)}
+@media(min-width:800px){.sheet{align-items:center}.box{border-radius:22px}}
+.box h3{font-size:40px}
+video{width:100%;border-radius:14px;background:#000;margin:14px 0;aspect-ratio:16/9}
+.streams{display:grid;gap:8px;margin-top:10px}
+.stream{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.stream b{display:block}
+.stream span{color:var(--dim);font-size:14px}
+.stream.off{opacity:.55}
+.x{background:var(--bg);color:var(--ink);float:right;padding:10px 16px}
+input[type=url]{width:100%;font-size:16px;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin:12px 0}
+.tip{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--dim);font-size:14px;margin-top:12px}
+</style>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sTitle">
+  <div class="box">
+    <button class="x" id="close" type="button" aria-label="Close">✕</button>
+    <h3 id="sTitle"></h3>
+    <div class="meta" id="sMeta"></div>
+    <p id="sDesc"></p>
+    <video id="player" controls playsinline preload="none"></video>
+    <div class="note" id="vNote"></div>
+    <div class="streams" id="streams"></div>
+  </div>
+</div>
+
+<div class="sheet" id="addSheet" role="dialog" aria-modal="true" aria-labelledby="aTitle">
+  <div class="box">
+    <button class="x" id="addClose" type="button" aria-label="Close">✕</button>
+    <h3 id="aTitle">Add an addon</h3>
+    <p class="note">Paste any Stremio addon manifest URL. Its catalogs appear as new rows. Only HTTPS streams can play here.</p>
+    <form id="addForm"><input type="url" id="addUrl" placeholder="https://open-films.yourname.workers.dev/manifest.json" required>
+    <button class="play" type="submit">Add</button></form>
+    <div class="note" id="addMsg"></div>
+    <div class="tip" id="iosTip">On iPhone: tap Share, then <b>Add to Home Screen</b>, to open ET Films like an app.</div>
+  </div>
+</div>
+
+<footer class="wrap note" style="padding:30px 20px 50px">Films by the Blender Foundation, CC BY 3.0. Powered by the Stremio addon protocol.</footer>
+
+<script>
+{
+const ADDON_URL="";
+
+// ---------- Built-in addon (same data the Worker serves) ----------
+const BUILTIN = {
+  manifest:{id:"community.openfilms.learning",name:"Open Films",catalogs:[{type:"movie",id:"openfilms",name:"Open Films"}]},
+  films:[
+    {id:"openfilm:bigbuckbunny",name:"Big Buck Bunny",releaseInfo:"2008",description:"A giant, gentle rabbit takes sweet revenge on three bullying rodents. Blender Foundation's classic open movie.",art:["#7fc24a","#f6d35b","#3d7a2a"],
+     streams:[{name:"Direct",title:"HTTP · 1080p MP4",url:"https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"},{name:"Torrent",title:"BitTorrent · needs streaming server",infoHash:"dd8255ecdc7ca55fb0bbf81323d87062db1f6d1c"}]},
+    {id:"openfilm:sintel",name:"Sintel",releaseInfo:"2010",description:"A lone young woman crosses a frozen world searching for the baby dragon she once rescued.",art:["#3a6fa8","#e8e1cf","#1c2f4a"],
+     streams:[{name:"Direct",title:"HTTP · 1080p MP4",url:"https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4"},{name:"Torrent",title:"BitTorrent · needs streaming server",infoHash:"08ada5a7a6183aae1e09d831df6748d566095a10"}]},
+    {id:"openfilm:tearsofsteel",name:"Tears of Steel",releaseInfo:"2012",description:"In a future Amsterdam, scientists and warriors try to rescue the world from destructive robots.",art:["#c9532d","#2b3a3f","#f2a65a"],
+     streams:[{name:"Direct",title:"HTTP · 1080p MP4",url:"https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4"},{name:"Torrent",title:"BitTorrent · needs streaming server",infoHash:"209c8226b299b308beaf2b9cd3fb49212dbd13ec"}]}
+  ]
+};
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rows=[]; // [{title, source, items:[meta], addon}]
+
+// ---------- Drawn posters (no remote images needed) ----------
+function poster(f,wide){
+  const [a,b,c]=f.art||["#2b4a3a","#e9e4d4","#ff6a2b"];
+  const w=wide?1600:400,h=wide?900:600,seed=[...f.id].reduce((s,ch)=>s+ch.charCodeAt(0),0);
+  let hills="";for(let i=0;i<4;i++){const y=h*(.55+i*.11),k=(seed*(i+3))%200;hills+=`<path d="M0 ${y} Q ${w*.3} ${y-90-k*.3} ${w*.55} ${y-20} T ${w} ${y-40} V ${h} H 0Z" fill="${i%2?c:a}" opacity="${.55+i*.12}"/>`}
+  const sun=`<circle cx="${w*(.2+(seed%60)/100)}" cy="${h*.3}" r="${wide?150:70}" fill="${b}"/>`;
+  const label=wide?"":`<text x="24" y="${h-34}" fill="#fff" font-family="Big Shoulders Display,Impact" font-weight="900" font-size="46">${esc(f.name.toUpperCase())}</text>`;
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="${w}" height="${h}" fill="${c}"/>${sun}${hills}${label}</svg>`;
+}
+
+// ---------- Stremio addon protocol client ----------
+async function getJSON(url){const r=await fetch(url);if(!r.ok)throw new Error(r.status);return r.json()}
+const base=u=>u.replace(/\/manifest\.json$/,"");
+async function loadAddon(url){
+  const m=await getJSON(url);
+  for(const cat of (m.catalogs||[])){
+    try{
+      const d=await getJSON(`${base(url)}/catalog/${cat.type}/${encodeURIComponent(cat.id)}.json`);
+      rows.push({title:cat.name||cat.id,source:m.name,items:(d.metas||[]).slice(0,40),addon:base(url)});
+    }catch(e){}
+  }
+}
+async function streamsFor(item,row){
+  if(item.streams)return item.streams;
+  try{const d=await getJSON(`${row.addon}/stream/${item.type||"movie"}/${encodeURIComponent(item.id)}.json`);return d.streams||[]}catch(e){return[]}
+}
+
+// ---------- Render ----------
+function render(){
+  $("rows").innerHTML=rows.map((r,ri)=>`<section class="row"><h2>${esc(r.title)}<small>${esc(r.source)}</small></h2>
+  <div class="rail">${r.items.map((f,fi)=>`<button class="card" type="button" data-r="${ri}" data-i="${fi}">
+  <div class="poster">${f.poster?`<img src="${esc(f.poster)}" alt="" style="width:100%;height:100%;object-fit:cover">`:poster(f)}</div>
+  <span class="t">${esc(f.name)}</span><span class="y">${esc(f.releaseInfo||"")}</span></button>`).join("")}</div></section>`).join("");
+  const f=rows[0]?.items[0];if(!f)return;
+  $("heroArt").innerHTML=poster(f,true);$("heroTitle").textContent=f.name;$("heroMeta").textContent=[f.releaseInfo,rows[0].source].filter(Boolean).join(" · ");$("heroDesc").textContent=f.description||"";
+  $("heroPlay").onclick=()=>open(0,0,true);$("heroInfo").onclick=()=>open(0,0,false);
+}
+
+async function open(ri,fi,autoplay){
+  const r=rows[ri],f=r.items[fi],v=$("player");
+  $("sTitle").textContent=f.name;$("sMeta").textContent=[f.releaseInfo,r.source].filter(Boolean).join(" · ");$("sDesc").textContent=f.description||"";
+  v.removeAttribute("src");v.load();$("vNote").textContent="";$("streams").innerHTML='<div class="note">Finding streams…</div>';
+  $("sheet").classList.add("open");
+  const list=await streamsFor(f,r);
+  $("streams").innerHTML=list.length?list.map((s,i)=>s.url&&s.url.startsWith("https")
+    ?`<div class="stream"><div><b>${esc(s.name)}</b><span>${esc(s.title||"")}</span></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="play" type="button" data-s="${i}">▶</button><a class="btn ghost" href="${esc(s.url)}" target="_blank" rel="noopener">Open</a></div></div>`
+    :`<div class="stream off"><div><b>${esc(s.name)}</b><span>${esc(s.title||"")}</span></div><span>${s.infoHash?"Needs streaming server":"Not playable here"}</span></div>`).join(""):'<div class="note">No streams from this addon.</div>';
+  $("streams").querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>play(list[+b.dataset.s].url));
+  const first=list.find(s=>s.url&&s.url.startsWith("https"));if(autoplay&&first)play(first.url);
+}
+function play(url){
+  const v=$("player");v.src=url;$("vNote").textContent="";
+  v.onerror=()=>{$("vNote").innerHTML='This page can\'t play the video inline. Tap <b>Open</b> to play it in your browser.'};
+  v.play().catch(()=>{});
+}
+
+// ---------- Events ----------
+$("rows").addEventListener("click",e=>{const c=e.target.closest(".card");if(c)open(+c.dataset.r,+c.dataset.i,false)});
+const closeAll=()=>{$("sheet").classList.remove("open");$("addSheet").classList.remove("open");$("player").pause()};
+$("close").onclick=closeAll;$("addClose").onclick=closeAll;
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeAll()});
+for(const s of ["sheet","addSheet"])$(s).addEventListener("click",e=>{if(e.target.id===s)closeAll()});
+$("addBtn").onclick=()=>{$("addSheet").classList.add("open");$("addUrl").focus()};
+
+const KEY="openfilms.addons";
+const saved=()=>{try{return JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){return[]}};
+$("addForm").addEventListener("submit",async e=>{
+  e.preventDefault();const url=$("addUrl").value.trim();$("addMsg").textContent="Loading…";
+  try{const n=rows.length;await loadAddon(url);if(rows.length===n)throw 0;
+    try{localStorage.setItem(KEY,JSON.stringify([...new Set([...saved(),url])]))}catch(_){}
+    render();$("addMsg").textContent="Added.";$("addUrl").value="";
+  }catch(_){$("addMsg").textContent="Couldn't load that addon (check the URL, and that it allows CORS)."}
+});
+
+// ---------- Install (PWA) ----------
+let deferred;
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;$("install").style.display="inline-flex"});
+$("install").onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;$("install").style.display="none"};
+if(!/iPhone|iPad|iPod/.test(navigator.userAgent))$("iosTip").style.display="none";
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+
+// ---------- Boot ----------
+(async()=>{
+  // Your own Worker addon. Paste its manifest URL here after deploying, or leave blank to use the built-in list.
+  const configured=ADDON_URL.trim();
+  if(configured){try{await loadAddon(configured)}catch(e){}}
+  if(!rows.length)rows.push({title:BUILTIN.manifest.catalogs[0].name,source:"Built-in",items:BUILTIN.films,addon:""});
+  for(const u of saved()){try{await loadAddon(u)}catch(e){}}
+  render();
+})();
+}
+</script>
+</body>
+</html>
